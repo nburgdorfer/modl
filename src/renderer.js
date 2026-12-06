@@ -41,7 +41,6 @@ export class ComparisonRenderer {
     this.onStats = onStats;
     this.onError = onError;
     this.mode = 'geometry';
-    this.quality = 'balanced';
     this.frame = null;
     this.renderCount = 0;
     this.syncing = false;
@@ -174,21 +173,6 @@ export class ComparisonRenderer {
         slot.controls.update();
       }
     } finally { this.syncing = false; }
-    this.synchronize(0);
-  }
-
-  useCurrentViewAsUp() {
-    const source = this.slots[0];
-    const position = source.camera.position.clone();
-    const quaternion = source.camera.quaternion.clone();
-    const direction = position.clone().sub(source.controls.target);
-    const up = new THREE.Vector3(0, 1, 0).applyQuaternion(quaternion).normalize();
-    this.setCameraPose({ direction: direction.toArray(), up: up.toArray() });
-    // setCameraPose establishes the new control/preset basis. Restore the exact
-    // visible pose to avoid even round-off drift when the frame is reset often.
-    source.camera.position.copy(position);
-    source.camera.quaternion.copy(quaternion);
-    source.camera.updateMatrixWorld();
     this.synchronize(0);
   }
 
@@ -350,12 +334,6 @@ export class ComparisonRenderer {
     this.invalidate();
   }
 
-  setQuality(quality) {
-    if (!['balanced', 'high'].includes(quality)) throw new Error(`Unknown quality: ${quality}`);
-    this.quality = quality;
-    this.invalidate();
-  }
-
   updateBounds() {
     this.bounds.makeEmpty();
     for (const slot of this.slots) {
@@ -426,7 +404,7 @@ export class ComparisonRenderer {
     if (this.disposed || this.contextLost) return;
     const rect = this.canvas.getBoundingClientRect();
     if (rect.width < 1 || rect.height < 1) return;
-    const pixelRatio = this.quality === 'high' ? Math.min(window.devicePixelRatio || 1, 2) : 1;
+    const pixelRatio = 1;
     if (this.renderer.getPixelRatio() !== pixelRatio) this.renderer.setPixelRatio(pixelRatio);
     const width = Math.round(rect.width);
     const height = Math.round(rect.height);
@@ -475,7 +453,6 @@ export class ComparisonRenderer {
   getDiagnostics() {
     return {
       mode: this.mode,
-      quality: this.quality,
       fitReference: this.fitReference,
       renderCount: this.renderCount,
       contextLost: this.contextLost,

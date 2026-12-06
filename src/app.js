@@ -126,7 +126,6 @@ async function loadSlot(index, source, transform) {
 function fitScene() { renderer?.fit(currentScene?.fitReference ?? null); }
 function clearScene() {
   sceneToken++;
-  $('#set-up-direction').disabled = true;
   controllers.forEach((controller) => controller?.abort());
   renderer?.clear();
   cards.forEach((card, index) => {
@@ -134,8 +133,6 @@ function clearScene() {
     slotMessage(index);
   });
   clearVideos();
-  $('#load-scene').disabled = !modelsEnabled;
-  $('#load-scene').textContent = modelsEnabled ? 'Load scene' : 'Coming soon';
 }
 function visibleMethods(indices) {
   cards.forEach((card, i) => {
@@ -213,9 +210,9 @@ async function selectDataset(name) {
   }
   select.disabled = false;
   scenes.forEach((scene) => select.append(new Option(scene.title || scene.id, scene.id)));
-  selectScene(scenes[0]);
+  return selectScene(scenes[0]);
 }
-function selectScene(scene) {
+async function selectScene(scene) {
   if (typeof scene === 'string') scene = project.scenes.find((item) => item.id === scene);
   if (!scene) return;
   clearScene();
@@ -224,30 +221,21 @@ function selectScene(scene) {
   setMethodLabels(scene.methodLabels || project.methods || DEFAULT_METHODS);
   visibleMethods(scene.visibleMethods || [0, 1, 2, 3]);
   renderer?.setCameraPose(scene.camera || { direction: [1, 0.65, 1.35], up: [0, 1, 0] });
+  document.querySelectorAll('[data-view]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.view === 'perspective')));
   $('#scene-select').value = scene.id;
   const hasReference = scene.fitReference !== undefined && scene.fitReference !== null;
   $('#fit').querySelector('span').textContent = hasReference ? 'Fit object' : 'Fit all';
   $('#fit').title = hasReference ? `Frame ${cards[scene.fitReference].name.textContent}; keep every method at the same scale` : 'Frame the combined bounds of all meshes';
   if (!modelsEnabled) {
-    $('#scene-size').textContent = 'Interactive models coming soon.';
     cards.forEach((card, index) => slotMessage(index, 'Coming soon'));
     $('#video-gallery').append(element('p', 'video-empty', 'Optimization videos coming soon.'));
     status();
     return;
   }
-  const bytes = [...scene.models, ...(scene.videos || [])].reduce((sum, entry) => sum + (entry?.bytes || 0), 0);
-  $('#scene-size').textContent = bytes ? `About ${Math.ceil(bytes / 1024 ** 2)} MiB for this scene, including video. Loads when you choose.` : 'Loads when you choose.';
-  cards.forEach((card, index) => slotMessage(index, scene.models[index] ? 'Select Load scene to explore' : 'Result unavailable'));
-  $('#video-gallery').append(element('p', 'video-empty', 'Load this scene to watch its optimization video.'));
-  status();
+  return loadScene(scene);
 }
-async function loadScene() {
-  const scene = currentScene;
-  if (!modelsEnabled || !scene) return;
-  clearScene();
+async function loadScene(scene) {
   const token = sceneToken;
-  $('#load-scene').disabled = true;
-  $('#load-scene').textContent = 'Loading…';
   cards.forEach((card, index) => slotMessage(index, scene.models[index] ? 'Waiting to load…' : 'Result unavailable'));
   status('Loading scene…');
   for (const video of scene.videos || []) addVideo(video);
@@ -261,10 +249,7 @@ async function loadScene() {
     try {
       const success = await loadSlot(index, resolveAsset(entry.src), entry);
       if (token !== sceneToken) return;
-      if (success) {
-        fitScene();
-        $('#set-up-direction').disabled = false;
-      }
+      if (success) fitScene();
       else failed++;
     } catch (error) {
       failed++;
@@ -273,9 +258,7 @@ async function loadScene() {
     }
   }
   if (token === sceneToken) {
-    status(failed ? 'Some reconstructions could not load. Try again in a moment.' : '', failed > 0);
-    $('#load-scene').disabled = false;
-    $('#load-scene').textContent = failed ? 'Retry scene' : 'Reload scene';
+    status(failed ? 'Some reconstructions could not load. Refresh the page to try again.' : '', failed > 0);
   }
 }
 function clearVideos() {
@@ -297,12 +280,9 @@ function addVideo(entry) {
 function showLoadError(error) {
   console.error('Presentation loading failed:', error);
   status('The results could not load. Please refresh the page or try again later.', true);
-  $('#load-scene').disabled = !modelsEnabled || !currentScene;
-  $('#load-scene').textContent = !modelsEnabled ? 'Coming soon' : currentScene ? 'Retry scene' : 'Load scene';
 }
 
-$('#scene-select').addEventListener('change', (event) => { try { selectScene(event.target.value); } catch (error) { showLoadError(error); } });
-$('#load-scene').addEventListener('click', () => { void loadScene().catch(showLoadError); });
+$('#scene-select').addEventListener('change', (event) => { void selectScene(event.target.value).catch(showLoadError); });
 document.querySelectorAll('[data-mode]').forEach((button) => button.addEventListener('click', () => {
   currentMode = button.dataset.mode;
   renderer?.setMode(currentMode);
@@ -313,12 +293,7 @@ document.querySelectorAll('[data-view]').forEach((button) => button.addEventList
   renderer?.setView(button.dataset.view);
   document.querySelectorAll('[data-view]').forEach((item) => item.setAttribute('aria-pressed', String(item === button)));
 }));
-$('#quality').addEventListener('change', (event) => renderer?.setQuality(event.target.value));
 $('#fit').addEventListener('click', fitScene);
-$('#set-up-direction').addEventListener('click', () => {
-  renderer?.useCurrentViewAsUp();
-  document.querySelectorAll('[data-view]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.view === 'perspective')));
-});
 // Dropping a file should not replace or navigate away from the presentation.
 for (const eventName of ['dragover', 'drop']) document.addEventListener(eventName, (event) => {
   if ([...(event.dataTransfer?.types || [])].includes('Files')) event.preventDefault();
@@ -339,7 +314,7 @@ async function start() {
     const config = await configResponse.json();
     modelsEnabled = config?.modelsEnabled !== false;
     document.body.classList.toggle('placeholder-mode', !modelsEnabled);
-    document.querySelectorAll('[data-mode], [data-view], #quality, #fit').forEach(control => { control.disabled = !modelsEnabled; });
+    document.querySelectorAll('[data-mode], [data-view], #fit').forEach(control => { control.disabled = !modelsEnabled; });
     cards.forEach(card => { card.viewport.tabIndex = modelsEnabled ? 0 : -1; });
     if (modelsEnabled) {
       try {
