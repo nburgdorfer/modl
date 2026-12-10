@@ -40,3 +40,10 @@ select{appearance:none!important;background-image:url("data:image/svg+xml,%3Csvg
   .mode-switch{grid-column:1/-1;grid-row:2;max-width:100%}
 }
 @media(max-width:650px){.mode-switch button{padding:7px 8px;font-size:.8125rem}}
+
+/* Keep MODL and Ground truth side by side when the three-card comparison wraps. */
+.comparison-grid.three-methods{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:650px){
+  .comparison-grid.three-methods{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .three-methods>.mesh-card:first-child{grid-column:1 / -1}
+}

@@ -16,9 +16,9 @@
       "title": "Birdhouse",
       "dataset": "AriaDTC",
       "visibleMethods": [
+        3,
         0,
-        1,
-        3
+        1
       ],
       "fitReference": 0,
       "models": [
@@ -55,9 +55,9 @@
       "title": "Decorative box",
       "dataset": "AriaDTC",
       "visibleMethods": [
+        3,
         0,
-        1,
-        3
+        1
       ],
       "fitReference": 0,
       "models": [
@@ -94,9 +94,9 @@
       "title": "Lion king",
       "dataset": "AriaDTC",
       "visibleMethods": [
+        3,
         0,
-        1,
-        3
+        1
       ],
       "fitReference": 0,
       "models": [
@@ -133,9 +133,9 @@
       "title": "Angel",
       "dataset": "AriaDTC",
       "visibleMethods": [
+        3,
         0,
-        1,
-        3
+        1
       ],
       "fitReference": 0,
       "models": [
@@ -172,9 +172,9 @@
       "title": "Gnome",
       "dataset": "AriaDTC",
       "visibleMethods": [
+        3,
         0,
-        1,
-        3
+        1
       ],
       "fitReference": 0,
       "models": [
@@ -211,9 +211,9 @@
       "title": "Gargoyle",
       "dataset": "AriaDTC",
       "visibleMethods": [
+        3,
         0,
-        1,
-        3
+        1
       ],
       "fitReference": 0,
       "models": [
@@ -250,9 +250,9 @@
       "title": "Blue hair fairy",
       "dataset": "AriaDTC",
       "visibleMethods": [
+        3,
         0,
-        1,
-        3
+        1
       ],
       "fitReference": 0,
       "models": [
@@ -289,9 +289,9 @@
       "title": "Bird vase",
       "dataset": "AriaDTC",
       "visibleMethods": [
+        3,
         0,
-        1,
-        3
+        1
       ],
       "fitReference": 0,
       "models": [

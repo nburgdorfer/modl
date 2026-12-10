@@ -137,11 +137,11 @@ function clearScene() {
 function visibleMethods(indices) {
   cards.forEach((card, i) => {
     card.card.hidden = !indices.includes(i);
-    const order = indices.indexOf(i) + 1;
-    card.card.style.order = order;
   });
+  grid.prepend(...indices.map(i => cards[i].card));
   grid.style.setProperty('--columns', indices.length);
   grid.classList.toggle('two-methods', indices.length === 2);
+  grid.classList.toggle('three-methods', indices.length === 3);
   renderer?.invalidate();
 }
 function resolveAsset(src) {
